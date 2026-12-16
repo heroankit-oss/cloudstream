@@ -48,6 +48,12 @@
             android:key="@string/subtitle_settings_key"
             android:title="@string/player_subtitles_settings"
             app:summary="@string/player_subtitles_settings_des" />
+        <SwitchPreference
+            android:icon="@drawable/ic_outline_subtitles_24"
+            android:summary="@string/libass_subtitles_settings_des"
+            android:title="@string/libass_subtitles_settings"
+            app:defaultValue="false"
+            app:key="@string/libass_subtitles_key" />
     </PreferenceCategory>
 
 
