@@ -48,7 +48,10 @@ object SettingsDebugScreen : SearchableSettings {
         }
 
         fun shareFile(file: File, subject: String) {
-            val ctx = CloudStreamApp.context ?: return
+            // An Activity context can startActivity directly; the Application context
+            // needs FLAG_ACTIVITY_NEW_TASK or the chooser throws AndroidRuntimeException.
+            val act = com.lagradost.cloudstream3.CommonActivity.activity
+            val ctx = act ?: CloudStreamApp.context ?: return
             runOnMainThread {
                 try {
                     val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.provider", file)
@@ -57,10 +60,12 @@ object SettingsDebugScreen : SearchableSettings {
                         putExtra(Intent.EXTRA_STREAM, uri)
                         putExtra(Intent.EXTRA_SUBJECT, subject)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        if (act == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     ctx.startActivity(Intent.createChooser(send, ctx.getString(R.string.share_logs)))
                 } catch (t: Throwable) {
                     logError(t)
+                    showToast(t.message ?: t.javaClass.simpleName)
                 }
             }
         }
