@@ -43,7 +43,9 @@ jobs:
           ./gradlew :app:lintPrereleaseDebug :app:testPrereleaseDebugUnitTest --continue > /tmp/diag.log 2>&1
           echo "## Diagnose (temporary)"
           echo "### Gradle failures"
-          grep -nE "FAILED|Execution failed for|error:|Error:" /tmp/diag.log | head -40
+          grep -nE "FAILED|Execution failed for|error:|Error:" /tmp/diag.log | head -40 | while IFS= read -r line; do
+            echo "::error title=Gradle::$(echo "$line" | head -c 300)"
+          done
           echo "### Lint errors"
           if [ -f app/build/reports/lint-results-prereleaseDebug.xml ]; then
             grep -oE '<issue id="[^"]*" severity="Error" message="[^"]*"' \
