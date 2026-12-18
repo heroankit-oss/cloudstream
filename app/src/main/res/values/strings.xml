@@ -886,4 +886,14 @@
     <string name="download_active_heading">Active downloads</string>
     <string name="search_choose_providers">Choose providers</string>
     <string name="search_select_one_provider">Please select at least one provider.</string>
+    <string name="title_debug">Debug</string>
+    <string name="debug_mode">Debug mode</string>
+    <string name="debug_mode_des">Verbose logging for warnings and provider issues</string>
+    <string name="view_logcat">View logcat</string>
+    <string name="view_logcat_des">Show the current system log</string>
+    <string name="share_logs">Share logs</string>
+    <string name="share_logs_des">Save the current log to a file and share it</string>
+    <string name="share_last_crash">Share last crash</string>
+    <string name="share_last_crash_des">Share the stored crash report, if any</string>
+    <string name="no_crash_logs">No crash report stored</string>
 </resources>

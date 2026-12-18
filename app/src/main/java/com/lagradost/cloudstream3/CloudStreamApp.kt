@@ -86,7 +86,11 @@ class CloudStreamApp : Application(), SingletonImageLoader.Factory {
             Thread.setDefaultUncaughtExceptionHandler(it)
         }
 
-        AppDebug.isDebug = BuildConfig.DEBUG
+        // Debug logging is opt-in (Settings -> Debug); release builds keep it off
+        // unless the user turned it on there.
+        AppDebug.isDebug = BuildConfig.DEBUG ||
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                .getBoolean("debug_mode_key", false)
 
         // The periodic backup setting no longer exists: an install upgraded from an
         // older release may still have a scheduled backup work running forever.

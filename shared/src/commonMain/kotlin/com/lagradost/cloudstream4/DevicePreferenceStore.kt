@@ -32,12 +32,18 @@ class AppSettings internal constructor(
     val updates = UpdatePreferences(preferences)
     val backup = BackupPreferences(preferences)
     val plugins = PluginPreferences(preferences)
+    val debug = DebugPreferences(preferences)
 }
 
 class PluginPreferences(preferences: PreferenceStore) {
     val autoUpdate = preferences.getBoolean("auto_update_plugins", true)
     /** Not used anymore, as a user should never auto install all plugins in a repository */
     val autoDownload = preferences.getInt("auto_download_plugins_key2", 0)
+}
+
+class DebugPreferences(preferences: PreferenceStore) {
+    /** Verbose debug logging (mvvm warnings/asserts) and the debug tools, opt-in. */
+    val debugMode = preferences.getBoolean("debug_mode_key", false)
 }
 
 class BackupPreferences(preferences: PreferenceStore) {

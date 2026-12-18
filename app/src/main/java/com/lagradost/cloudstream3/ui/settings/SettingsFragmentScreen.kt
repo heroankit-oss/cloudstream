@@ -195,6 +195,16 @@ object SettingsFragmentScreen : Screen {
             icon = R.drawable.extension_24px,
             subtitle = persistentListOf(R.string.add_repository)
         ),
+        SettingsNavigation(
+            title = R.string.title_debug,
+            navigation = R.id.action_navigation_global_to_navigation_settings_debug,
+            screen = SettingsDebugScreen,
+            icon = R.drawable.ic_baseline_developer_mode_24,
+            subtitle = persistentListOf(
+                R.string.debug_mode,
+                R.string.share_logs
+            )
+        ),
     )
 
     @Immutable
