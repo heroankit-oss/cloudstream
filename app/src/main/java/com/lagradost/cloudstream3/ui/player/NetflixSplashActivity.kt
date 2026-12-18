@@ -66,6 +66,9 @@ class NetflixSplashActivity : AppCompatActivity() {
                 goToNext()
             }
         })
+        // If the animation fails to load (bad resource, decoder issue), fall through
+        // immediately instead of waiting for the 2.5s timeout on every launch.
+        lottie.setFailureListener { goToNext() }
 
         // Never keep the user stuck on the splash if the animation fails to load.
         handler.postDelayed({ goToNext() }, 2500)

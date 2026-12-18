@@ -816,6 +816,29 @@ object DataStoreHelper {
         )
     }
 
+    /**
+     * ONHOLD (2) and DROPPED (3) were removed from WatchType, which made their items
+     * invisible in the library. One-time migration: on-hold items go to WATCHING and
+     * dropped items to COMPLETED, so nothing saved before this change becomes
+     * unreachable. NONE is avoided on purpose: setting NONE deletes the bookmark and
+     * its data entirely.
+     */
+    fun migrateLegacyWatchTypes() {
+        if (getKey<Boolean>("watch_type_migration_v1", false) == true) return
+        val folder = "$currentAccount/$RESULT_WATCH_STATE"
+        for (id in getAllWatchStateIds() ?: emptyList()) {
+            val status = getKey<Int>(folder, id.toString()) ?: continue
+            val migrated = when (status) {
+                2 -> WatchType.WATCHING.internalId    // was ONHOLD
+                3 -> WatchType.COMPLETED.internalId   // was DROPPED
+                else -> continue
+            }
+            setKey(folder, id.toString(), migrated)
+        }
+        setKey("watch_type_migration_v1", true)
+        AccountManager.localListApi.requireLibraryRefresh = true
+    }
+
     fun getResultSeason(id: Int): Int? {
         return getKey<Int>("$currentAccount/$RESULT_SEASON", id.toString(), null)
     }

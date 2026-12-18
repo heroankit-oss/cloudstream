@@ -494,7 +494,7 @@ class SearchFragment : BaseFragment<FragmentSearchBinding>(
                 } else {
                     // Fetch suggestions when user is typing (if enabled)
                     if (isSearchSuggestionsEnabled) {
-                        searchViewModel.fetchSuggestions(newText, minimumLength = if (isLayout(PHONE) && !isLayout(TV or EMULATOR)) 1 else 2)
+                        searchViewModel.fetchSuggestions(newText, minimumLength = 2)
                     }
                 }
                 binding.apply {
