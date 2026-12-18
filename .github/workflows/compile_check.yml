@@ -41,27 +41,33 @@ jobs:
         run: |
           set +e
           ./gradlew :app:lintPrereleaseDebug :app:testPrereleaseDebugUnitTest --continue > /tmp/diag.log 2>&1
-          {
-            echo "## Diagnose (temporary)"
-            echo "### Gradle failures"
-            grep -nE "FAILED|Execution failed for|error:|Error:" /tmp/diag.log | head -40
-            echo "### Lint errors"
-            if [ -f app/build/reports/lint-results-prereleaseDebug.xml ]; then
-              grep -oE '<issue id="[^"]*" severity="Error" message="[^"]*"' \
-                app/build/reports/lint-results-prereleaseDebug.xml | head -30
-            else
-              echo "no lint report found"
-              ls app/build/reports/ 2>/dev/null | head
-            fi
-            echo "### Unit test failures"
-            find app/build/test-results -name "*.xml" 2>/dev/null | while read -r f; do
-              fails=$(grep -o 'failures="[0-9]*"' "$f" | head -1)
-              if [ "$fails" != 'failures="0"' ] && [ -n "$fails" ]; then
-                echo "$f -> $fails"
-                grep -o 'message="[^"]*"' "$f" | head -4
-              fi
+          echo "## Diagnose (temporary)"
+          echo "### Gradle failures"
+          grep -nE "FAILED|Execution failed for|error:|Error:" /tmp/diag.log | head -40
+          echo "### Lint errors"
+          if [ -f app/build/reports/lint-results-prereleaseDebug.xml ]; then
+            grep -oE '<issue id="[^"]*" severity="Error" message="[^"]*"' \
+              app/build/reports/lint-results-prereleaseDebug.xml | head -30 | while IFS= read -r line; do
+              msg=$(echo "$line" | sed -E 's/<issue id="([^"]*)" severity="Error" message="(.*)"/\1: \2/' | head -c 300)
+              echo "::error title=Lint::$msg"
             done
-          } >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+          else
+            echo "no lint report found"
+            ls app/build/reports/ 2>/dev/null | head
+            echo "::error title=Lint::no lint report found at app/build/reports/"
+          fi
+          echo "### Unit test failures"
+          find app/build/test-results -name "*.xml" 2>/dev/null | while read -r f; do
+            fails=$(grep -o 'failures="[0-9]*"' "$f" | head -1)
+            if [ "$fails" != 'failures="0"' ] && [ -n "$fails" ]; then
+              echo "$f -> $fails"
+              echo "::error title=Test::$f -> $fails"
+              grep -o 'message="[^"]*"' "$f" | head -4 | while IFS= read -r m; do echo "::error title=Test detail::$m"; done
+            fi
+          done
+          if grep -qE "BUILD SUCCESSFUL" /tmp/diag.log; then
+            echo "::notice title=Diagnose::lint and unit tests all passed"
+          fi
 
       - name: Surface compiler diagnostics as annotations
         if: failure()
