@@ -17,17 +17,20 @@ import com.lagradost.cloudstream3.BuildConfig
 import com.lagradost.cloudstream3.mvvm.safe
 import com.lagradost.cloudstream3.mvvm.safeAsync
 import com.lagradost.cloudstream3.plugins.PluginManager
+import com.lagradost.cloudstream3.services.BackupWorkManager
 import com.lagradost.cloudstream3.ui.settings.Globals.EMULATOR
 import com.lagradost.cloudstream3.ui.settings.Globals.TV
 import com.lagradost.cloudstream3.ui.settings.Globals.isLayout
 import com.lagradost.cloudstream3.utils.AppContextUtils.openBrowser
 import com.lagradost.cloudstream3.utils.AppDebug
+import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
 import com.lagradost.cloudstream3.utils.Coroutines.runOnMainThread
 import com.lagradost.cloudstream3.utils.DataStore.getKey
 import com.lagradost.cloudstream3.utils.DataStore.getKeys
 import com.lagradost.cloudstream3.utils.DataStore.removeKey
 import com.lagradost.cloudstream3.utils.DataStore.removeKeys
 import com.lagradost.cloudstream3.utils.DataStore.setKey
+import com.lagradost.cloudstream3.utils.DataStoreHelper
 import com.lagradost.cloudstream3.utils.ImageLoader.buildImageLoader
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -83,7 +86,21 @@ class CloudStreamApp : Application(), SingletonImageLoader.Factory {
             Thread.setDefaultUncaughtExceptionHandler(it)
         }
 
-        AppDebug.isDebug = BuildConfig.DEBUG
+        // Debug logging is opt-in (Settings -> Debug); release builds keep it off
+        // unless the user turned it on there.
+        AppDebug.isDebug = BuildConfig.DEBUG ||
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                .getBoolean("debug_mode_key", false)
+
+        // The periodic backup setting no longer exists: an install upgraded from an
+        // older release may still have a scheduled backup work running forever.
+        BackupWorkManager.shutdown(this)
+
+        // One-time migration of On-Hold/Dropped library items from older installs,
+        // which became invisible when those lists were removed from WatchType.
+        ioSafe {
+            DataStoreHelper.migrateLegacyWatchTypes()
+        }
     }
 
     override fun attachBaseContext(base: Context?) {

@@ -453,4 +453,21 @@
     <string name="action_subscribe">सदस्यता ले</string>
     <string name="action_unsubscribe">सदस्यता रद्द</string>
     <string name="previous">पिछला</string>
+
+    <string name="download_waiting">इंतज़ार में</string>
+    <string name="download_in_progress">डाउनलोड हो रहा है</string>
+    <string name="cancel_download_keep_file">डाउनलोड रद्द करें? अधूरी फ़ाइल आपके हटाने तक रखी जाएगी।</string>
+    <string name="download_active_heading">चल रहे डाउनलोड</string>
+    <string name="search_select_one_provider">कम से कम एक provider चुनें।</string>
+    <string name="show_detail_tags">फ़िल्म और सीरीज़ के विवरण में सभी टैग दिखाएँ</string>
+    <string name="title_debug">डिबग</string>
+    <string name="debug_mode">डिबग मोड</string>
+    <string name="debug_mode_des">चेतावनी और प्रोवाइडर समस्याओं की विस्तृत लॉगिंग</string>
+    <string name="view_logcat">लॉगकैट देखें</string>
+    <string name="view_logcat_des">मौजूदा सिस्टम लॉग दिखाएं</string>
+    <string name="share_logs">लॉग साझा करें</string>
+    <string name="share_logs_des">मौजूदा लॉग को फ़ाइल में सेव करके साझा करें</string>
+    <string name="share_last_crash">आखिरी क्रैश साझा करें</string>
+    <string name="share_last_crash_des">सेव की गई क्रैश रिपोर्ट साझा करें, अगर कोई हो</string>
+    <string name="no_crash_logs">कोई क्रैश रिपोर्ट सेव नहीं है</string>
 </resources>

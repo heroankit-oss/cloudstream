@@ -10,6 +10,7 @@ import com.lagradost.nicehttp.ignoreAllSSLErrors
 import okhttp3.Cache
 import okhttp3.Headers
 import okhttp3.Headers.Companion.toHeaders
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import org.conscrypt.Conscrypt
 import java.io.File
@@ -75,6 +76,18 @@ fun buildDefaultClient(context: Context, ignoreSSL: Boolean = false): OkHttpClie
                 6 -> addQuad9Dns()
                 7 -> addDnsSbDns()
                 8 -> addCanadianShieldDns()
+                9 -> {
+                    val customUrl = settingsManager.getString("custom_dns_over_https_url", null)
+                    // The value is validated when it is saved, but an old or restored install
+                    // may still hold something unparsable: skip (and clear) it instead of
+                    // throwing here and crashing on every app launch.
+                    val parsed = customUrl?.trim()?.toHttpUrlOrNull()
+                    if (parsed != null) {
+                        addCustomDns(parsed.toString())
+                    } else if (!customUrl.isNullOrBlank()) {
+                        settingsManager.edit().remove("custom_dns_over_https_url").apply()
+                    }
+                }
             }
         }
         // Needs to be build as otherwise the other builders will change this object
