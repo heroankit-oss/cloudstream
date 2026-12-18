@@ -3,7 +3,7 @@ name: Arm64 APK build
 on:
   push:
     branches:
-      - arena/0fe88b86-cloudcache
+      - "arena/**"
   workflow_dispatch:
 
 permissions:
