@@ -113,7 +113,6 @@ object SettingsPlayerScreen : SearchableSettings {
                         onClick = {
                             SubtitlesFragment.push(activity, false)
                         }),
-                    ),
                     Preference.PreferenceItem.SwitchPreference(
                         preference = settings.player.libassEnabled,
                         title = stringResource(R.string.libass_subtitles_settings),
