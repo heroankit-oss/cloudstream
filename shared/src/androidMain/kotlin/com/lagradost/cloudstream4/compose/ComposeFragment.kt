@@ -56,7 +56,9 @@ fun CloudStreamThemeAppSettings(content: @Composable () -> Unit) {
             if (!context.theme.resolveAttribute(attr, value, true)) {
                 null
             } else if (value.resourceId != 0) {
-                runCatching { colorResource(value.resourceId) }.getOrNull()
+                // No try/catch here: composable calls may not run inside one. The two
+                // attribute names passed in are theme color resources by definition.
+                colorResource(value.resourceId)
             } else if (value.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT) {
                 Color(value.data)
             } else null
