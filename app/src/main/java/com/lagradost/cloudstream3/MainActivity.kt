@@ -524,6 +524,46 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
         if (index !in bottomTabPreviewBitmaps.indices || host.width <= 0 || host.height <= 0 ||
             isFinishing || isDestroyed || window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE != 0) return
         val scale = 0.33f
+        fun store(full: android.graphics.Bitmap) {
+            val bitmap = android.graphics.Bitmap.createScaledBitmap(
+                full,
+                (full.width * scale).toInt().coerceAtLeast(1),
+                (full.height * scale).toInt().coerceAtLeast(1),
+                true
+            )
+            if (bitmap !== full) full.recycle()
+            bottomTabPreviewBitmaps[index]?.takeIf { !it.isRecycled }?.recycle()
+            bottomTabPreviewBitmaps[index] = bitmap
+        }
+        // PixelCopy reads the window's hardware buffer, so hardware bitmaps (Coil
+        // posters) are captured correctly. A plain software Canvas draw of the whole
+        // tree throws an exception per hardware bitmap and stalls the frame for
+        // 0.5-1s on poster-heavy screens.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val loc = IntArray(2)
+            host.getLocationInWindow(loc)
+            val rect = android.graphics.Rect(loc[0], loc[1], loc[0] + host.width, loc[1] + host.height)
+            val full = android.graphics.Bitmap.createBitmap(
+                host.width, host.height, android.graphics.Bitmap.Config.ARGB_8888
+            )
+            try {
+                android.view.PixelCopy.request(
+                    window, rect, full,
+                    { result ->
+                        if (result == android.view.PixelCopy.SUCCESS && !isFinishing && !isDestroyed) {
+                            store(full)
+                        } else {
+                            full.recycle()
+                        }
+                    },
+                    android.os.Handler(android.os.Looper.getMainLooper())
+                )
+                return
+            } catch (_: Throwable) {
+                full.recycle()
+                // fall through to the software path
+            }
+        }
         val bitmap = runCatching {
             android.graphics.Bitmap.createBitmap(
                 (host.width * scale).toInt().coerceAtLeast(1),
@@ -2031,14 +2071,10 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
         navController.addOnDestinationChangedListener { _: NavController, navDestination: NavDestination, bundle: Bundle? ->
             // Intercept search and add a query
             updateNavBar(navDestination)
-            bottomTabIndex(navDestination)?.let { tabIndex ->
-                binding?.navHostFragment?.postDelayed({
-                    val current = navHostFragment.navController.currentDestination
-                    if (bottomTabIndex(current) == tabIndex) {
-                        binding?.navHostFragment?.let { captureBottomTabSnapshot(tabIndex, it) }
-                    }
-                }, 650L)
-            }
+            // Tab snapshots for the drag preview are captured when a drag starts
+            // (updateBottomTabDragPreview). Capturing here on every destination change
+            // software-renders the whole tree for nothing: it stalls the frame 0.5-1s
+            // on poster-heavy screens and throws on every hardware bitmap.
             if (pendingSystemThemeRefresh) refreshViewsForSystemThemeWhenSafe()
             if (navDestination.matchDestination(R.id.navigation_search) && !nextSearchQuery.isNullOrBlank()) {
                 bundle?.apply {
