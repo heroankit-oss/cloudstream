@@ -36,6 +36,37 @@ jobs:
           set -o pipefail
           ./gradlew :app:compileStableReleaseKotlin --stacktrace 2>&1 | tee /tmp/compile.log
 
+      - name: Diagnose lint and unit tests (temporary)
+        if: always()
+        run: |
+          set +e
+          ./gradlew :app:lintPrereleaseDebug :app:testPrereleaseDebugUnitTest --continue > /tmp/diag.log 2>&1
+          {
+            echo "## Diagnose (temporary)"
+            echo "### Gradle failures"
+            grep -nE "FAILED|Execution failed for|error:|Error:" /tmp/diag.log | head -40
+            echo "### Lint errors"
+            if [ -f app/build/reports/lint-results-prereleaseDebug.xml ]; then
+              python3 -c "
+import re
+xml = open('app/build/reports/lint-results-prereleaseDebug.xml', errors='replace').read()
+for i, s, msg in re.findall(r'<issue\s+id=\"([^\"]+)\"\s+severity=\"([^\"]+)\"\s+message=\"([^\"]*)\"', xml):
+    if s == 'Error':
+        print(f'{i}: {msg[:300]}')
+"
+            else
+              echo "no lint report found"
+            fi
+            echo "### Unit test failures"
+            find app/build/test-results -name "*.xml" 2>/dev/null | while read -r f; do
+              fails=$(grep -o 'failures="[0-9]*"' "$f" | head -1)
+              if [ "$fails" != 'failures="0"' ] && [ -n "$fails" ]; then
+                echo "$f -> $fails"
+                grep -o 'message="[^"]*"' "$f" | head -4
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+
       - name: Surface compiler diagnostics as annotations
         if: failure()
         run: |
