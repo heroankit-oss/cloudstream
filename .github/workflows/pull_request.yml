@@ -32,7 +32,17 @@ jobs:
       run: ./gradlew library:checkKotlinAbi
 
     - name: Run Gradle
-      run: ./gradlew assemblePrereleaseDebug lint check
+      run: |
+        set -o pipefail
+        ./gradlew assemblePrereleaseDebug lint check --continue 2>&1 | tee /tmp/build.log
+
+    - name: Surface build diagnostics as annotations
+      if: failure()
+      run: |
+        grep -nE "FAILED|Execution failed for|> Task.*FAILED|error:|^e: |Caused by|MissingClass|Lint found" /tmp/build.log \
+          | head -50 | while IFS= read -r line; do
+            echo "::error title=Build::$(echo "$line" | head -c 300)"
+          done
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v7
