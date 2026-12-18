@@ -77,6 +77,7 @@ object SettingsGeneralScreen : SearchableSettings {
         val settings = rememberAppSettings()
 
         val context = LocalContext.current
+        val jsdelivrProxyKey = stringResource(R.string.jsdelivr_proxy_key)
         val downloadPathVisual by settings.general.downloadPathVisual.collectAsState()
         var isBatteryShown by remember { mutableStateOf(false) }
         var showCustomDnsDialog by remember { mutableStateOf(false) }
@@ -330,7 +331,7 @@ object SettingsGeneralScreen : SearchableSettings {
                         preference = settings.general.jsdelivrProxy,
                         onValueChanged = { enabled ->
                             // Keep legacy DataStore readers in sync with the switch.
-                            CloudStreamApp.setKey(context.getString(R.string.jsdelivr_proxy_key), enabled)
+                            CloudStreamApp.setKey(jsdelivrProxyKey, enabled)
                             true
                         }
                     )

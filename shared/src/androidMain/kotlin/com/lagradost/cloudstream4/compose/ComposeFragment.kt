@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.colorResource
 import com.lagradost.cloudstream4.rememberAppSettings
 import com.lagradost.cloudstream4.theme.CloudStreamTheme
 import com.lagradost.cloudstream4.theme.perfToColor
@@ -44,16 +45,22 @@ fun CloudStreamThemeAppSettings(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val layoutFlag = DeviceLayout.layoutToFlag(context, layout)
     // The shared module cannot reference the app module's theme attributes directly.
-    fun themeColor(name: String): Color? {
+    // colorResource() (not Context.getColor) keeps the resolved color
+    // configuration-aware and satisfies the LocalContextGetResource lint check.
+    val themeColor: @Composable (String) -> Color? = { name ->
         val attr = context.resources.getIdentifier(name, "attr", context.packageName)
-        if (attr == 0) return null
-        val value = TypedValue()
-        if (!context.theme.resolveAttribute(attr, value, true)) return null
-        return if (value.resourceId != 0) {
-            runCatching { Color(context.getColor(value.resourceId)) }.getOrNull()
-        } else if (value.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT) {
-            Color(value.data)
-        } else null
+        if (attr == 0) {
+            null
+        } else {
+            val value = TypedValue()
+            if (!context.theme.resolveAttribute(attr, value, true)) {
+                null
+            } else if (value.resourceId != 0) {
+                runCatching { colorResource(value.resourceId) }.getOrNull()
+            } else if (value.type in TypedValue.TYPE_FIRST_COLOR_INT..TypedValue.TYPE_LAST_COLOR_INT) {
+                Color(value.data)
+            } else null
+        }
     }
 
     CloudStreamTheme(
