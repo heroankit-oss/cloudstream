@@ -47,15 +47,11 @@ jobs:
             grep -nE "FAILED|Execution failed for|error:|Error:" /tmp/diag.log | head -40
             echo "### Lint errors"
             if [ -f app/build/reports/lint-results-prereleaseDebug.xml ]; then
-              python3 -c "
-import re
-xml = open('app/build/reports/lint-results-prereleaseDebug.xml', errors='replace').read()
-for i, s, msg in re.findall(r'<issue\s+id=\"([^\"]+)\"\s+severity=\"([^\"]+)\"\s+message=\"([^\"]*)\"', xml):
-    if s == 'Error':
-        print(f'{i}: {msg[:300]}')
-"
+              grep -oE '<issue id="[^"]*" severity="Error" message="[^"]*"' \
+                app/build/reports/lint-results-prereleaseDebug.xml | head -30
             else
               echo "no lint report found"
+              ls app/build/reports/ 2>/dev/null | head
             fi
             echo "### Unit test failures"
             find app/build/test-results -name "*.xml" 2>/dev/null | while read -r f; do
