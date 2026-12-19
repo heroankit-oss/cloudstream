@@ -95,7 +95,9 @@ object SettingsPlayerScreen : SearchableSettings {
         }
         val videoQualityEntries = persistentMapOf(
             Int.MAX_VALUE to stringResource(R.string.automatic),
-            0 to stringResource(R.string.automatic), // Older releases stored Auto as zero.
+            // Older releases stored Auto as zero; that value is normalized to
+            // Int.MAX_VALUE at startup (see CloudStreamApp), so a second "Automatic"
+            // entry is no longer listed here — it showed as a duplicate row before.
         ) + Qualities.entries
             .filter { it != Qualities.Unknown }
             .associate { quality ->

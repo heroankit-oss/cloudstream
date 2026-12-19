@@ -107,6 +107,16 @@ class CloudStreamApp : Application(), SingletonImageLoader.Factory {
         // which became invisible when those lists were removed from WatchType.
         ioSafe {
             DataStoreHelper.migrateLegacyWatchTypes()
+            // Older releases stored the "Auto" video-quality cap as 0. Normalize it to
+            // the current sentinel so the settings dialog can show a single "Automatic"
+            // entry (both keys stayed listed before and appeared as a duplicate row).
+            val playerSettings = com.lagradost.cloudstream4.AppSettings(applicationContext).player
+            if (playerSettings.videoQualityWifi.get() == 0) {
+                playerSettings.videoQualityWifi.set(Int.MAX_VALUE)
+            }
+            if (playerSettings.videoQualityMobile.get() == 0) {
+                playerSettings.videoQualityMobile.set(Int.MAX_VALUE)
+            }
         }
     }
 

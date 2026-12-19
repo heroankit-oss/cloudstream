@@ -93,11 +93,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -606,6 +608,20 @@ object VideoDownloadManager {
         // this is used for copy with metadata on how much we have downloaded for setKey
         private var downloadFileInfoTemplate: DownloadedFileInfo? = null
     ) : Closeable {
+        /** State-change signal so paused download loops can suspend instead of polling
+         * every 100ms (30 wakeups/sec per paused download). Conflated keeps the latest. */
+        private val typeChanged = Channel<Unit>(Channel.CONFLATED)
+
+        /** Waits until [type] is next set, with a timeout fallback so a missed signal
+         * can never stall a download. */
+        suspend fun awaitTypeChange(timeoutMs: Long = 500) {
+            try {
+                withTimeoutOrNull(timeoutMs) { typeChanged.receive() }
+            } catch (_: Exception) {
+                // channel closed/cancelled; callers re-check the state in their loop
+            }
+        }
+
         fun setResumeLength(length: Long) {
             bytesDownloaded = length
             bytesWritten = length
@@ -716,6 +732,7 @@ object VideoDownloadManager {
             get() = internalType
             set(value) {
                 internalType = value
+                typeChanged.trySend(Unit)
                 notify()
             }
 
@@ -1174,8 +1191,8 @@ object VideoDownloadManager {
                         callback@{ response ->
                             if (!isActive) return@callback
                             fileMutex.withLock {
-                                // wait until not paused
-                                while (metadata.type == DownloadType.IsPaused) delay(100)
+                                // wait until not paused (signal-based, not polling: battery)
+                                while (metadata.type == DownloadType.IsPaused) metadata.awaitTypeChange()
                                 // if stopped then throw
                                 if (metadata.type == DownloadType.IsStopped || metadata.type == DownloadType.IsFailed) {
                                     this.cancel()
@@ -1448,8 +1465,8 @@ object VideoDownloadManager {
 
                         fileMutex.withLock {
                             try {
-                                // user pause
-                                while (metadata.type == DownloadType.IsPaused) delay(100)
+                                // user pause (signal-based, not polling: battery)
+                                while (metadata.type == DownloadType.IsPaused) metadata.awaitTypeChange()
                                 // if stopped then break to delete
                                 if (metadata.type == DownloadType.IsStopped || metadata.type == DownloadType.IsFailed || !isActive) return@launch
 

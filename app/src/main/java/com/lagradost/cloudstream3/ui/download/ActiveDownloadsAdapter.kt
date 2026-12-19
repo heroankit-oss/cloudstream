@@ -315,7 +315,7 @@ internal fun styleDownloadSelectionControls(
             android.content.res.ColorStateList.valueOf((text and 0x00ffffff) or 0x22000000),
             background, null
         )
-        button.setTextColor(if (filled) text else text)
+        button.setTextColor(text)
         button.textSize = 14f
         button.isAllCaps = false
         button.minHeight = dp(40)
@@ -323,7 +323,6 @@ internal fun styleDownloadSelectionControls(
         button.setPadding(dp(16), 0, dp(16), 0)
         button.layoutParams = button.layoutParams.apply {
             height = dp(40)
-            if (width == ViewGroup.LayoutParams.WRAP_CONTENT) width = ViewGroup.LayoutParams.WRAP_CONTENT
         }
         button.stateListAnimator = null
     }
