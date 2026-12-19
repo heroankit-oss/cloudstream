@@ -52,6 +52,11 @@ object SettingsPlayerScreen : SearchableSettings {
     @Composable
     override fun getPreferences(): List<Preference> {
         val settings = rememberAppSettings()
+        val clockContext = androidx.compose.ui.platform.LocalContext.current
+        val playerShowClock = androidx.compose.runtime.remember {
+            com.mihon.common.preference.AndroidPreferenceStore(clockContext)
+                .getBoolean("player_show_clock", false)
+        }
 
         val context = LocalContext.current
         val defaultPlayerName = stringResource(R.string.player_settings_play_in_app)
@@ -144,6 +149,11 @@ object SettingsPlayerScreen : SearchableSettings {
                         subtitle = stringResource(R.string.subtitles_enabled_by_default_desc),
                         icon = painterResource(R.drawable.ic_baseline_subtitles_24),
                         preference = settings.player.subtitlesEnabledByDefault,
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        title = stringResource(R.string.player_show_clock),
+                        subtitle = stringResource(R.string.player_show_clock_desc),
+                        preference = playerShowClock,
                     ),
                     Preference.PreferenceItem.ListPreference(
                         title = stringResource(R.string.watch_quality_pref),

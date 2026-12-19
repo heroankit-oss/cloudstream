@@ -896,4 +896,7 @@
     <string name="share_last_crash">Share last crash</string>
     <string name="share_last_crash_des">Share the stored crash report, if any</string>
     <string name="no_crash_logs">No crash report stored</string>
+    <string name="resume_continue_button">Continue</string>
+    <string name="player_show_clock">Show clock in player</string>
+    <string name="player_show_clock_desc">Shows the phone time in the corner while watching</string>
 </resources>

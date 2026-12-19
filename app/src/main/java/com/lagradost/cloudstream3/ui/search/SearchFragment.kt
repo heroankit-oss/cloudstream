@@ -425,7 +425,9 @@ class SearchFragment : BaseFragment<FragmentSearchBinding>(
             content.layoutParams = content.layoutParams.apply { this.height = height }
             if (isLayout(PHONE) && !isLayout(TV or EMULATOR)) {
                 // Use the same reduced-radius, low-memory phone backdrop treatment as Home.
-                dialog.window?.let { com.lagradost.cloudstream4.compose.PhoneDialogBlur.apply(it, ctx) }
+                // Pass the activity explicitly so the blur helper can always find the
+                // window to snapshot (a themed view context can hide it).
+                dialog.window?.let { com.lagradost.cloudstream4.compose.PhoneDialogBlur.apply(it, activity ?: ctx) }
             }
         }
 
@@ -644,6 +646,7 @@ class SearchFragment : BaseFragment<FragmentSearchBinding>(
                             val dialog = builder.show()
                             if (isLayout(PHONE) && !isLayout(TV or EMULATOR)) {
                                 dialog.window?.setBackgroundDrawableResource(R.drawable.phone_search_provider_dialog_background)
+                                dialog.window?.let { com.lagradost.cloudstream4.compose.PhoneDialogBlur.apply(it, activity ?: ctx) }
                                 val density = ctx.resources.displayMetrics.density
                                 listOf(DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE).forEach { which ->
                                     val button = dialog.getButton(which)

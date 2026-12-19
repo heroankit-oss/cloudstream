@@ -479,4 +479,7 @@
     <string name="cancel_download_partial_message">कोई भी आंशिक फ़ाइल तब तक रहेगी जब तक आप उसे हटाते नहीं।</string>
     <string name="downloads_section_in_progress">चालू</string>
     <string name="downloads_section_completed">पूर्ण</string>
+    <string name="resume_continue_button">जारी रखें</string>
+    <string name="player_show_clock">प्लेयर में घड़ी दिखाएँ</string>
+    <string name="player_show_clock_desc">देखते समय कोने में फ़ोन का समय दिखाता है</string>
 </resources>

@@ -1230,17 +1230,23 @@ class ResultViewModel2 : ViewModel() {
     ) {
         // TODO Add skip loading here
         loadLinks(result, isVisible = true, sourceTypes, isCasting = isCasting) { links ->
-            // Could not find a better way to do this
-            //val context = CloudStreamApp.context
-            postPopup(
-                text,
-                links.links.map { txt("${it.name} ${Qualities.getStringByInt(it.quality)}") }
-                /*.amap {
-                val size =
-                    it.getVideoSize()?.let { size -> " " + formatFileSize(context, size) } ?: ""
-                txt("${it.name} ${Qualities.getStringByInt(it.quality)}$size")
-                }*/) {
-                callback.invoke(links to (it ?: return@postPopup))
+            // One link means no real choice: skip the picker so external players
+            // (e.g. "Play in VLC" from the long-press menu) launch directly.
+            if (links.links.size == 1) {
+                callback.invoke(links to 0)
+            } else {
+                // Could not find a better way to do this
+                //val context = CloudStreamApp.context
+                postPopup(
+                    text,
+                    links.links.map { txt("${it.name} ${Qualities.getStringByInt(it.quality)}") }
+                    /*.amap {
+                    val size =
+                        it.getVideoSize()?.let { size -> " " + formatFileSize(context, size) } ?: ""
+                    txt("${it.name} ${Qualities.getStringByInt(it.quality)}$size")
+                    }*/) {
+                    callback.invoke(links to (it ?: return@postPopup))
+                }
             }
         }
     }
