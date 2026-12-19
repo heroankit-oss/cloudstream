@@ -1021,8 +1021,8 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
         }
     }
 
-    /** Restored tab fragments can replay a stale animation from their saved transaction. */
-    private fun animateRestoredPhoneTab(navController: NavController, destination: Int, animation: Int) {
+    /** A restored/pop destination may otherwise reuse the animation of an older transaction. */
+    fun animateRestoredPhoneTab(navController: NavController, destination: Int, animation: Int) {
         val host = binding?.navHostFragment ?: return
         androidx.core.view.OneShotPreDrawListener.add(host) {
             if (navController.currentDestination?.id != destination) return@add

@@ -1830,13 +1830,20 @@ class GeneratorPlayer : FullScreenPlayer() {
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastViewPosSaveAt >= 3_000L) {
             lastViewPosSaveAt = now
-            DataStoreHelper.setViewPosAndResume(
-                viewModel.state.generatorState?.id,
-                position,
-                duration,
-                currentMeta,
-                nextMeta
-            )
+            val saveId = viewModel.state.generatorState?.id
+            val saveMeta = currentMeta
+            val saveNext = nextMeta
+            // Persist off the main thread: a synchronous write here stalls the
+            // player UI (Choreographer frame skips during playback).
+            viewLifecycleOwner.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                DataStoreHelper.setViewPosAndResume(
+                    saveId,
+                    position,
+                    duration,
+                    saveMeta,
+                    saveNext
+                )
+            }
         }
 
         var isOpVisible = false

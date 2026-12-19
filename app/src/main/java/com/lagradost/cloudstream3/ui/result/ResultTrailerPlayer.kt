@@ -109,7 +109,7 @@ class ResultTrailerPlayer : ResultFragmentPhone() {
 
             val to = sw * h / w
 
-            resultBinding?.fragmentTrailer?.playerBackground?.apply {
+            trailerBinding?.playerBackground?.apply {
                 isVisible = true
                 layoutParams = FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
@@ -189,7 +189,7 @@ class ResultTrailerPlayer : ResultFragmentPhone() {
                 resultFullscreenHolder.isVisible = true
                 resultMainHolder.isVisible = false
             }
-            resultBinding?.fragmentTrailer?.playerBackground?.let { view ->
+            trailerBinding?.playerBackground?.let { view ->
                 (view.parent as ViewGroup?)?.removeView(view)
                 binding?.resultFullscreenHolder?.addView(view)
             }
@@ -198,7 +198,7 @@ class ResultTrailerPlayer : ResultFragmentPhone() {
                 resultTopBar.isVisible = true
                 resultFullscreenHolder.isVisible = false
                 resultMainHolder.isVisible = true
-                resultBinding?.fragmentTrailer?.playerBackground?.let { view ->
+                trailerBinding?.playerBackground?.let { view ->
                     (view.parent as ViewGroup?)?.removeView(view)
                     resultBinding?.resultSmallscreenHolder?.addView(view)
                 }
@@ -238,6 +238,8 @@ class ResultTrailerPlayer : ResultFragmentPhone() {
 
     override fun onBindingCreated(binding: FragmentResultSwipeBinding, savedInstanceState: Bundle?) {
         super.onBindingCreated(binding, savedInstanceState)
+        // This screen is the trailer player itself — always inflate the trailer views.
+        ensureTrailerPlayer()
 
         playerHostView?.videoOutline = playerBinding?.videoOutline
         playerHostView?.requestUpdateBrightnessOverlayOnNextLayout()

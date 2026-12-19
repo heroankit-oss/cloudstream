@@ -279,9 +279,14 @@
                         android:layout_height="wrap_content"
                         android:descendantFocusability="blocksDescendants">
 
-                        <include
+                        <!-- The trailer player + its 1000+ line controller layout are
+                             heavy; only inflate them when a trailer actually loads. -->
+                        <ViewStub
                             android:id="@+id/fragment_trailer"
-                            layout="@layout/fragment_trailer" />
+                            android:layout="@layout/fragment_trailer"
+                            android:inflatedId="@+id/fragment_trailer"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent" />
                     </FrameLayout>
 
                     <FrameLayout

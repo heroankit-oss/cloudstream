@@ -44,6 +44,7 @@ import com.lagradost.cloudstream3.SearchResponse
 import com.lagradost.cloudstream3.base64Encode
 import com.lagradost.cloudstream3.databinding.FragmentResultBinding
 import com.lagradost.cloudstream3.databinding.FragmentResultSwipeBinding
+import com.lagradost.cloudstream3.databinding.FragmentTrailerBinding
 import com.lagradost.cloudstream3.databinding.ResultRecommendationsBinding
 import com.lagradost.cloudstream3.databinding.ResultSyncBinding
 import com.lagradost.cloudstream3.databinding.TrailerCustomLayoutBinding
@@ -224,9 +225,30 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
     protected open var isFullScreenPlayer: Boolean = true
     protected open var lockRotation: Boolean = true
     protected var playerBinding: TrailerCustomLayoutBinding? = null
+    protected var trailerBinding: FragmentTrailerBinding? = null
     protected var isShowing: Boolean = false
 
     protected var playerHostView: PlayerView? = null
+
+    /** Inflates the heavy trailer player + controller lazily, only when a trailer loads. */
+    protected fun ensureTrailerPlayer() {
+        if (playerHostView != null) return
+        val root = binding?.root ?: return
+        val stub = resultBinding?.fragmentTrailer ?: return
+        val inflated = runCatching { stub.inflate() }.getOrNull()
+            ?: root.findViewById<View>(R.id.fragment_trailer) ?: return
+        trailerBinding = FragmentTrailerBinding.bind(inflated)
+        val ctx = context ?: return
+        playerHostView = PlayerView(ctx)
+        playerHostView?.player = player
+        playerHostView?.hasPipModeSupport = hasPipModeSupport
+        playerHostView?.callbacks = this
+        playerHostView?.bindViews(root)
+        playerBinding = root.findViewById<View?>(R.id.player_holder)?.let {
+            TrailerCustomLayoutBinding.bind(it)
+        }
+        playerHostView?.initialize()
+    }
 
     open fun updateUIVisibility() {}
 
@@ -279,6 +301,7 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
         val isSuccess =
             currentTrailers.getOrNull(index ?: currentTrailerIndex)
                 ?.let { (extractedTrailerLink, _) ->
+                    ensureTrailerPlayer()
                     context?.let { ctx ->
                         player.onPause()
                         player.loadPlayer(
@@ -370,6 +393,7 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
         updateUIEvent -= ::updateUI
         playerHostView?.release()
         playerBinding = null
+        trailerBinding = null
         resultBinding?.resultScroll?.setOnClickListener(null)
         resultBinding = null
         syncBinding = null
@@ -537,17 +561,9 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
             binding.fragmentResult.resultSortButton
         ).forEach(com.lagradost.cloudstream3.utils.PhoneRoundedDesign::applyActions)
 
-        // Set up trailer player
-        val ctx = context ?: return
-        playerHostView = PlayerView(ctx)
-        playerHostView?.player = player
-        playerHostView?.hasPipModeSupport = hasPipModeSupport
-        playerHostView?.callbacks = this
-        playerHostView?.bindViews(binding.root)
-        playerBinding = binding.root.findViewById<View?>(R.id.player_holder)?.let {
-            TrailerCustomLayoutBinding.bind(it)
-        }
-        playerHostView?.initialize()
+        // Set up trailer player lazily — the heavy trailer/controller layout is
+        // inflated on demand in ensureTrailerPlayer() when a trailer loads.
+        if (context == null) return
 
         // ===== setup =====
         val storedData = getStoredData() ?: return
@@ -678,7 +694,7 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
                     binding.resultBookmarkFab.extend()
                 }
                 if (!isFullScreenPlayer && player.getIsPlaying()) {
-                    if (scrollY > (resultBinding?.fragmentTrailer?.playerBackground?.height
+                    if (scrollY > (trailerBinding?.playerBackground?.height
                             ?: scrollY)
                     ) {
                         player.handleEvent(CSPlayerEvent.Pause)

@@ -256,10 +256,16 @@ object UIHelper {
                     navHostFragment?.navController?.let { controller ->
                         val destination = controller.currentDestination?.getAction(navigationId)?.destinationId
                             ?: navigationId
-                        val options = navOptions ?: SettingsPageMotion.options(
-                            this, controller.currentDestination?.id, destination
-                        )
-                        controller.navigate(navigationId, args, options)
+                    val options = navOptions ?: SettingsPageMotion.options(
+                        this, controller.currentDestination?.id, destination
+                    )
+                    controller.navigate(navigationId, args, options)
+                    // Settings pages can restore a saved transaction with a stale
+                    // animation, so also apply the chosen motion directly to the
+                    // destination view (same approach as bottom-nav tabs).
+                    if (options != null && this is com.lagradost.cloudstream3.MainActivity) {
+                        animateRestoredPhoneTab(controller, destination, options.enterAnim)
+                    }
                     }
                 }
             } catch (t: Throwable) {
