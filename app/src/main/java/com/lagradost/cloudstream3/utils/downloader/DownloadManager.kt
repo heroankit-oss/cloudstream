@@ -93,11 +93,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -251,6 +253,8 @@ object VideoDownloadManager {
 //    private const val KEY_RESUME_QUEUE_PACKAGES = "download_q_resume"
 
     val downloadStatus = HashMap<Int, DownloadType>()
+    // Written from download threads under synchronized(downloadStatus); read lock-free
+    // from the UI. See the write sites in DownloadManager and DownloadQueueManager.
     val downloadStatusEvent = Event<Pair<Int, DownloadType>>()
     val downloadDeleteEvent = Event<Int>()
     val downloadEvent = Event<Pair<Int, DownloadActionType>>()
@@ -559,7 +563,9 @@ object VideoDownloadManager {
 
         val subDir = baseFile.gotoDirectory(folder, createMissingDirectories = true)
             ?: throw IOException("Cant create directory")
-        val foundFile = subDir.findFile(displayName)
+        // Quiet lookup: a missing file is the normal case for a new download and must
+        // not log a stack trace (the library's findFile routes through safe{} logging).
+        val foundFile = subDir.findFileQuiet(displayName)
 
         val (file, fileLength) = if (foundFile == null || foundFile.exists() != true) {
             subDir.createFileOrThrow(displayName) to 0L
@@ -602,6 +608,20 @@ object VideoDownloadManager {
         // this is used for copy with metadata on how much we have downloaded for setKey
         private var downloadFileInfoTemplate: DownloadedFileInfo? = null
     ) : Closeable {
+        /** State-change signal so paused download loops can suspend instead of polling
+         * every 100ms (30 wakeups/sec per paused download). Conflated keeps the latest. */
+        private val typeChanged = Channel<Unit>(Channel.CONFLATED)
+
+        /** Waits until [type] is next set, with a timeout fallback so a missed signal
+         * can never stall a download. */
+        suspend fun awaitTypeChange(timeoutMs: Long = 500) {
+            try {
+                withTimeoutOrNull(timeoutMs) { typeChanged.receive() }
+            } catch (_: Exception) {
+                // channel closed/cancelled; callers re-check the state in their loop
+            }
+        }
+
         fun setResumeLength(length: Long) {
             bytesDownloaded = length
             bytesWritten = length
@@ -703,7 +723,7 @@ object VideoDownloadManager {
             }
             if (id != null) {
                 downloadEvent -= downloadEventListener
-                downloadStatus -= id
+                synchronized(downloadStatus) { downloadStatus -= id }
             }
             stopListener = null
         }
@@ -712,6 +732,7 @@ object VideoDownloadManager {
             get() = internalType
             set(value) {
                 internalType = value
+                typeChanged.trySend(Unit)
                 notify()
             }
 
@@ -778,9 +799,13 @@ object VideoDownloadManager {
                     stopListener = null
                 }
 
-                // push all events, this *should* not crash, TODO MUTEX?
+                // push all events, this *should* not crash
                 if (id != null) {
-                    downloadStatus[id] = type
+                    // synchronized: downloadStatus is written from multiple download
+                    // threads while the UI reads it on the main thread. Unsynchronized
+                    // HashMap writes can corrupt the table. (Reads stay lock-free; a
+                    // stale read only delays a UI refresh by one event.)
+                    synchronized(downloadStatus) { downloadStatus[id] = type }
                     downloadProgressEvent(Triple(id, bytesDownloaded, bytes))
                     downloadStatusEvent(id to type)
                 }
@@ -1166,8 +1191,8 @@ object VideoDownloadManager {
                         callback@{ response ->
                             if (!isActive) return@callback
                             fileMutex.withLock {
-                                // wait until not paused
-                                while (metadata.type == DownloadType.IsPaused) delay(100)
+                                // wait until not paused (signal-based, not polling: battery)
+                                while (metadata.type == DownloadType.IsPaused) metadata.awaitTypeChange()
                                 // if stopped then throw
                                 if (metadata.type == DownloadType.IsStopped || metadata.type == DownloadType.IsFailed) {
                                     this.cancel()
@@ -1440,8 +1465,8 @@ object VideoDownloadManager {
 
                         fileMutex.withLock {
                             try {
-                                // user pause
-                                while (metadata.type == DownloadType.IsPaused) delay(100)
+                                // user pause (signal-based, not polling: battery)
+                                while (metadata.type == DownloadType.IsPaused) metadata.awaitTypeChange()
                                 // if stopped then break to delete
                                 if (metadata.type == DownloadType.IsStopped || metadata.type == DownloadType.IsFailed || !isActive) return@launch
 

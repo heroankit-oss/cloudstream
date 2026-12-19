@@ -27,8 +27,7 @@ Release build signed nahi hota jab tak keystore na ho; CI workflow reference ke 
 ## Kya-kya is build mein hai
 
 - **arm64-v8a only**, clean release (non-debuggable), R8 minify + resource shrink
-- **Launcher identity: Netflix** (Netflix "N" splash animation, Netflix icon + name)
-  - Settings → Layout → **App Identity** se `CloudCache` pe wapas switch kar sakte ho
+- **Launcher identity: Netflix** (Netflix "N" splash animation, Netflix icon + name) — fixed hai, koi switcher nahi
 - Sirf **Hindi + English** locales (baaki 62 languages hata diye — size ke liye)
 - Subtitles **default me off** (Settings → Player → Defaults → "Subtitles on by default")
 - Chromecast hai, Chromecast-subtitles setting hataayi

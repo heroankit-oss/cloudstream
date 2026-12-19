@@ -55,7 +55,12 @@ object PhoneDialogBlur {
         val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
         if (content.width <= 0 || content.height <= 0) return
         val decor = dialog.decorView
-        if (!decor.isAttachedToWindow) return
+        if (!decor.isAttachedToWindow) {
+            // Some vendor dialogs attach their decor a frame after show(); retry once
+            // on the next frame instead of silently skipping the blur.
+            decor.post { if (decor.isAttachedToWindow) apply(dialog, context) }
+            return
+        }
         pending[dialog] = true
         val windowLocation = IntArray(2)
         val contentLocation = IntArray(2)

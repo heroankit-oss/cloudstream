@@ -20,7 +20,8 @@ object SettingsPageMotion {
         R.id.navigation_settings_debug,
         R.id.navigation_settings_account, R.id.navigation_settings_extensions,
         R.id.navigation_settings_plugins, R.id.navigation_test_providers,
-        R.id.navigation_downloads, R.id.navigation_download_child, R.id.navigation_download_queue,
+        // Downloads pages are not settings pages; listing them here made tab
+        // switches from the downloads screens animate in the wrong direction.
         R.id.navigation_subtitles, R.id.navigation_chrome_subtitles
     )
 

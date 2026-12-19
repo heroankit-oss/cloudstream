@@ -441,6 +441,10 @@
     <string name="extension_status">स्थिति</string>
     <string name="favorite">प्रिय</string>
     <string name="use">प्रयोग</string>
+    <plurals name="downloads_active">
+        <item quantity="one">%d सक्रिय डाउनलोड</item>
+        <item quantity="other">%d सक्रिय डाउनलोड</item>
+    </plurals>
     <plurals name="downloads_queued">
         <item quantity="one">%d डाउनलोड कतार</item>
         <item quantity="other">%d डाउनलोडस कतार</item>
@@ -470,4 +474,9 @@
     <string name="share_last_crash">आखिरी क्रैश साझा करें</string>
     <string name="share_last_crash_des">सेव की गई क्रैश रिपोर्ट साझा करें, अगर कोई हो</string>
     <string name="no_crash_logs">कोई क्रैश रिपोर्ट सेव नहीं है</string>
+    <!-- Fork-added download queue UI strings -->
+    <string name="cancel_download_title">डाउनलोड रद्द करें?</string>
+    <string name="cancel_download_partial_message">कोई भी आंशिक फ़ाइल तब तक रहेगी जब तक आप उसे हटाते नहीं।</string>
+    <string name="downloads_section_in_progress">चालू</string>
+    <string name="downloads_section_completed">पूर्ण</string>
 </resources>

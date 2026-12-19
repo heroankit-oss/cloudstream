@@ -223,14 +223,13 @@ class DownloadQueueService : Service() {
 
                     // Cant start multiple downloads at once. If this is rerun it may start too many downloads.
                     if (newDownloads > 0) {
-                        _downloadInstances.update { instances ->
-                            val downloadInstance = DownloadQueueManager.popQueue(context)
-                            if (downloadInstance != null) {
-                                downloadInstance.startDownload()
-                                instances + downloadInstance
-                            } else {
-                                instances
-                            }
+                        // popQueue/startDownload must stay outside update {}: update retries
+                        // its lambda on concurrent changes, which could pop and start a
+                        // second download while silently dropping the first from tracking.
+                        val downloadInstance = DownloadQueueManager.popQueue(context)
+                        if (downloadInstance != null) {
+                            downloadInstance.startDownload()
+                            _downloadInstances.update { instances -> instances + downloadInstance }
                         }
                     }
 

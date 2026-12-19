@@ -79,8 +79,15 @@ class CloudStreamApp : Application(), SingletonImageLoader.Factory {
         // buildImageLoader(applicationContext)
 
         ExceptionHandler(filesDir.resolve("last_error")) {
-            val intent = context!!.packageManager.getLaunchIntentForPackage(context!!.packageName)
-            startActivity(Intent.makeRestartActivityTask(intent!!.component))
+            // getLaunchIntentForPackage can return null and the context is a weak
+            // reference: never throw from inside the crash handler, or the restart
+            // silently stops here.
+            val component = context?.let {
+                it.packageManager.getLaunchIntentForPackage(it.packageName)?.component
+            }
+            if (component != null) {
+                startActivity(Intent.makeRestartActivityTask(component))
+            }
         }.also {
             exceptionHandler = it
             Thread.setDefaultUncaughtExceptionHandler(it)
@@ -100,6 +107,16 @@ class CloudStreamApp : Application(), SingletonImageLoader.Factory {
         // which became invisible when those lists were removed from WatchType.
         ioSafe {
             DataStoreHelper.migrateLegacyWatchTypes()
+            // Older releases stored the "Auto" video-quality cap as 0. Normalize it to
+            // the current sentinel so the settings dialog can show a single "Automatic"
+            // entry (both keys stayed listed before and appeared as a duplicate row).
+            val playerSettings = com.lagradost.cloudstream4.AppSettings(applicationContext).player
+            if (playerSettings.videoQualityWifi.get() == 0) {
+                playerSettings.videoQualityWifi.set(Int.MAX_VALUE)
+            }
+            if (playerSettings.videoQualityMobile.get() == 0) {
+                playerSettings.videoQualityMobile.set(Int.MAX_VALUE)
+            }
         }
     }
 

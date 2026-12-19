@@ -822,20 +822,32 @@ object DataStoreHelper {
      * dropped items to COMPLETED, so nothing saved before this change becomes
      * unreachable. NONE is avoided on purpose: setting NONE deletes the bookmark and
      * its data entirely.
+     *
+     * v2 migrates every account folder, not only the selected one (v1 marked the
+     * migration done globally after touching just the current account). Re-running
+     * over already-migrated items is a no-op because the mapped ids (0 and 1) fall
+     * through the `else` branch.
      */
     fun migrateLegacyWatchTypes() {
-        if (getKey<Boolean>("watch_type_migration_v1", false) == true) return
-        val folder = "$currentAccount/$RESULT_WATCH_STATE"
-        for (id in getAllWatchStateIds() ?: emptyList()) {
-            val status = getKey<Int>(folder, id.toString()) ?: continue
-            val migrated = when (status) {
-                2 -> WatchType.WATCHING.internalId    // was ONHOLD
-                3 -> WatchType.COMPLETED.internalId   // was DROPPED
-                else -> continue
+        if (getKey<Boolean>("watch_type_migration_v2", false) == true) return
+        // Every profile folder plus 0 (the implicit default account) and the selected one.
+        val accountIndices = (accounts.map { it.keyIndex } + selectedKeyIndex + 0).toSortedSet()
+        for (keyIndex in accountIndices) {
+            val folder = "$keyIndex/$RESULT_WATCH_STATE"
+            for (id in getKeys(folder)?.mapNotNull { key ->
+                    key.substringAfterLast('/').toIntOrNull()
+                } ?: emptyList()) {
+                val status = getKey<Int>(folder, id.toString()) ?: continue
+                val migrated = when (status) {
+                    2 -> WatchType.WATCHING.internalId    // was ONHOLD
+                    3 -> WatchType.COMPLETED.internalId   // was DROPPED
+                    else -> continue
+                }
+                setKey(folder, id.toString(), migrated)
             }
-            setKey(folder, id.toString(), migrated)
         }
-        setKey("watch_type_migration_v1", true)
+        setKey("watch_type_migration_v2", true)
+        removeKey("watch_type_migration_v1")
         AccountManager.localListApi.requireLibraryRefresh = true
     }
 

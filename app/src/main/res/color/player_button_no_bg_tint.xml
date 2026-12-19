@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MaterialButton-compliant tint for the TV "change api" buttons:
+     replaces a custom android:background so pressed/focused/disabled
+     states work and the MaterialButton background warning goes away. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="?attr/white" />
+    <item android:state_pressed="true" android:color="?attr/white" />
+    <item android:color="@android:color/transparent" />
+</selector>

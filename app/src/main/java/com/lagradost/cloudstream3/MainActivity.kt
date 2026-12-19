@@ -1000,8 +1000,8 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
         val host = binding?.navHostFragment ?: return
         val enabled = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
         val preferences = PreferenceManager.getDefaultSharedPreferences(this)
-        val mode = if (enabled && preferences.getBoolean("bottom_navigation_live_drag", false)) {
-            preferences.getString("bottom_navigation_animation", "spring")
+        val mode = if (enabled) {
+            preferences.getString("bottom_navigation_animation", "spring") ?: "spring"
         } else "off"
         val animation = when (mode) {
             "elastic" -> R.anim.bottom_nav_elastic_enter_backward
@@ -1021,8 +1021,8 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
         }
     }
 
-    /** Restored tab fragments can replay a stale animation from their saved transaction. */
-    private fun animateRestoredPhoneTab(navController: NavController, destination: Int, animation: Int) {
+    /** A restored/pop destination may otherwise reuse the animation of an older transaction. */
+    fun animateRestoredPhoneTab(navController: NavController, destination: Int, animation: Int) {
         val host = binding?.navHostFragment ?: return
         androidx.core.view.OneShotPreDrawListener.add(host) {
             if (navController.currentDestination?.id != destination) return@add
@@ -1118,11 +1118,15 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
                 tabs.indexOfFirst { current?.matchDestination(it) == true }
             }
             val next = tabs.indexOf(destinationId)
-            if (previous >= 0 && next >= 0 && previous != next) {
+            // Subpages (result pages etc.) may restore a stale saved animation, so a
+            // switch from any screen to another tab also honours the chosen mode.
+            if (next >= 0 && previous != next) {
                 val animationsEnabled = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O || android.animation.ValueAnimator.areAnimatorsEnabled()
                 val preferences = PreferenceManager.getDefaultSharedPreferences(this)
-                val mode = if (animationsEnabled && preferences.getBoolean("bottom_navigation_live_drag", false)) {
-                    preferences.getString("bottom_navigation_animation", "spring")
+                // The animation style always applies to tab motion (the live-drag
+                // toggle only enables dragging, per its settings description).
+                val mode = if (animationsEnabled) {
+                    preferences.getString("bottom_navigation_animation", "spring") ?: "spring"
                 } else "off"
                 val forward = next > previous
                 val animations = when (mode) {

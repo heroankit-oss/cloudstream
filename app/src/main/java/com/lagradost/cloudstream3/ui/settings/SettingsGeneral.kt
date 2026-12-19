@@ -22,9 +22,11 @@ import com.lagradost.cloudstream3.CommonActivity.activity
 import com.lagradost.cloudstream3.CommonActivity.showToast
 import com.lagradost.cloudstream3.MainActivity
 import com.lagradost.cloudstream3.R
+import com.lagradost.cloudstream3.UnsafeSSL
 import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.databinding.AddRemoveSitesBinding
 import com.lagradost.cloudstream3.databinding.AddSiteInputBinding
+import com.lagradost.cloudstream3.insecureApp
 import com.lagradost.cloudstream3.mvvm.logError
 import com.lagradost.cloudstream3.mvvm.safe
 import com.lagradost.cloudstream3.network.initClient
@@ -294,7 +296,13 @@ class SettingsGeneral : BasePreferenceFragmentCompat() {
                 true,
                 {}) {
                 settingsManager.edit { putInt(getString(R.string.dns_key), prefValues[it]) }
-                (context ?: CloudStreamApp.context)?.let { ctx -> app.initClient(ctx) }
+                (context ?: CloudStreamApp.context)?.let { ctx ->
+                    app.initClient(ctx)
+                    // Keep the insecure client's DNS in sync too (was silently left
+                    // stale here, unlike SettingsGeneralScreen.applyDnsSelection).
+                    @OptIn(UnsafeSSL::class)
+                    insecureApp.initClient(ctx, ignoreSSL = true)
+                }
             }
             return@setOnPreferenceClickListener true
         }
