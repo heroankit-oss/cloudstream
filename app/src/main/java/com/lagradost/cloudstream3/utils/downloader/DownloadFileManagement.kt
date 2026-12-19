@@ -10,6 +10,7 @@ import com.lagradost.cloudstream3.getFolderPrefix
 import com.lagradost.cloudstream3.isEpisodeBased
 import com.lagradost.safefile.MediaFileContentType
 import com.lagradost.safefile.SafeFile
+import java.io.File
 
 object DownloadFileManagement {
     private const val RESERVED_CHARS = "|\\?*<\":>+[]/\'"
@@ -33,7 +34,7 @@ object DownloadFileManagement {
     ): List<Pair<String, Uri>>? {
         val base = basePathToFile(context, basePath)
         val folder =
-            base?.gotoDirectory(relativePath, createMissingDirectories = false) ?: return null
+            base?.gotoDirectoryQuiet(relativePath) ?: return null
 
         //if (folder.isDirectory() != false) return null
 
@@ -101,11 +102,9 @@ object DownloadFileManagement {
 
 
     internal fun DownloadObjects.DownloadedFileInfo.toFile(context: Context): SafeFile? {
-        return basePathToFile(context, this.basePath)?.gotoDirectory(
-            relativePath,
-            createMissingDirectories = false
-        )
-            ?.findFile(displayName)
+        return basePathToFile(context, this.basePath)
+            ?.gotoDirectoryQuiet(relativePath)
+            ?.findFileQuiet(displayName)
     }
 
     internal fun getFolder(currentType: TvType, titleName: String): String {
@@ -129,4 +128,35 @@ object DownloadFileManagement {
         )
     }
 
+}
+
+/**
+ * Same as [SafeFile.gotoDirectory] with createMissingDirectories = false, but
+ * without the library's safe{} logging: there every missing segment calls
+ * printStackTrace() (see logError in SafeFile), and missing paths are an
+ * expected case (stale download entries, new downloads) that callers handle.
+ */
+internal fun SafeFile.gotoDirectoryQuiet(directoryName: String?): SafeFile? {
+    if (directoryName == null) return this
+    var current: SafeFile? = this
+    for (segment in directoryName.split(File.separatorChar).filter { it.isNotBlank() }) {
+        val next = try {
+            current?.findFileOrThrow(segment)
+        } catch (_: Exception) {
+            return null
+        }
+        // we require the file to be a directory, same as gotoDirectory
+        if (next?.isDirectory() != true) return null
+        current = next
+    }
+    return current
+}
+
+/** Like [SafeFile.findFile] but returns null without logging a stack trace. */
+internal fun SafeFile.findFileQuiet(displayName: String?): SafeFile? {
+    return try {
+        findFileOrThrow(displayName)
+    } catch (_: Exception) {
+        null
+    }
 }

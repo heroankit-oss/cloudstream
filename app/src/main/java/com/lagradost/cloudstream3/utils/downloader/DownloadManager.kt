@@ -561,7 +561,9 @@ object VideoDownloadManager {
 
         val subDir = baseFile.gotoDirectory(folder, createMissingDirectories = true)
             ?: throw IOException("Cant create directory")
-        val foundFile = subDir.findFile(displayName)
+        // Quiet lookup: a missing file is the normal case for a new download and must
+        // not log a stack trace (the library's findFile routes through safe{} logging).
+        val foundFile = subDir.findFileQuiet(displayName)
 
         val (file, fileLength) = if (foundFile == null || foundFile.exists() != true) {
             subDir.createFileOrThrow(displayName) to 0L

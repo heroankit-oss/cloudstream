@@ -4,6 +4,7 @@ import android.content.Context
 import com.lagradost.api.Log
 import com.lagradost.cloudstream3.utils.downloader.DownloadFileManagement.basePathToFile
 import com.lagradost.cloudstream3.utils.downloader.DownloadObjects
+import com.lagradost.cloudstream3.utils.downloader.gotoDirectoryQuiet
 
 object SubtitleUtils {
 
@@ -18,7 +19,7 @@ object SubtitleUtils {
 
         val base = basePathToFile(context, info.basePath)
         val folder =
-            base?.gotoDirectory(info.relativePath, createMissingDirectories = false) ?: return
+            base?.gotoDirectoryQuiet(info.relativePath) ?: return
         val folderFiles = folder.listFiles() ?: return
 
         for (file in folderFiles) {
