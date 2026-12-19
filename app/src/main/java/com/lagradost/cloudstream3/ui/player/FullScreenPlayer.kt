@@ -1427,12 +1427,6 @@ open class FullScreenPlayer : AbstractPlayerFragment<FragmentPlayerBinding>(
             }
         }
 
-        // Optional corner clock: Settings -> Player -> "Show clock in player".
-        binding.playerClockChip?.visibility =
-            if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(binding.root.context)
-                    .getBoolean("player_show_clock", false)
-            ) android.view.View.VISIBLE else android.view.View.GONE
-
         super.onBindingCreated(binding, savedInstanceState)
 
         // This player is always full-screen; tell PlayerView so volume-key handling is active.

@@ -463,8 +463,8 @@
 
                     <ImageButton
                         android:id="@+id/player_rew"
-                        android:layout_width="82dp"
-                        android:layout_height="82dp"
+                        android:layout_width="70dp"
+                        android:layout_height="70dp"
                         android:layout_gravity="center"
 
                         android:background="@drawable/video_tap_button_skip"
@@ -531,8 +531,8 @@
 
                     <ImageButton
                         android:id="@+id/player_ffwd"
-                        android:layout_width="82dp"
-                        android:layout_height="82dp"
+                        android:layout_width="70dp"
+                        android:layout_height="70dp"
                         android:layout_gravity="center"
 
                         android:background="@drawable/video_tap_button_skip"

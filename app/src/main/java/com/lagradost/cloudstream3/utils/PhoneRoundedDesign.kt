@@ -54,33 +54,14 @@ object PhoneRoundedDesign {
         visit(root)
     }
 
-    /** Style the existing retry/browser error actions like the app's round pills
-     *  (grey fill + hairline outline, matching the settings/subtitle pills);
-     *  callbacks, text and icons are unchanged. */
+    /** Style only the existing retry/browser error actions; callbacks are unchanged. */
     fun applyErrorActions(root: View, secondary: MaterialButton) {
         if (!isPhone()) return
-        val density = root.resources.displayMetrics.density
-        val radius = (30f * density).roundToInt()
-        val stroke = density.roundToInt().coerceAtLeast(1)
-        fun visit(view: View) {
-            if (view is MaterialButton) {
-                view.cornerRadius = radius
-                view.strokeWidth = stroke
-                view.strokeColor = android.content.res.ColorStateList.valueOf(
-                    com.google.android.material.color.MaterialColors.getColor(view, R.attr.roundedSurfaceOutline)
-                )
-                view.backgroundTintList = android.content.res.ColorStateList.valueOf(
-                    com.google.android.material.color.MaterialColors.getColor(view, R.attr.iconGrayBackground)
-                )
-                view.setTextColor(
-                    com.google.android.material.color.MaterialColors.getColor(view, R.attr.textColor)
-                )
-            }
-            if (view is ViewGroup) {
-                for (index in 0 until view.childCount) visit(view.getChildAt(index))
-            }
-        }
-        visit(root)
+        applyActions(root)
+        secondary.strokeWidth = secondary.resources.displayMetrics.density.roundToInt().coerceAtLeast(1)
+        secondary.strokeColor = android.content.res.ColorStateList.valueOf(
+            com.google.android.material.color.MaterialColors.getColor(secondary, R.attr.roundedSurfaceOutline)
+        )
     }
 
     fun applyActions(root: View) {

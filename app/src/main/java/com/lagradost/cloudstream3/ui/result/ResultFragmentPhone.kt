@@ -536,17 +536,6 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
             binding.fragmentResult.resultEpisodeSelect, binding.fragmentResult.resultDubSelect,
             binding.fragmentResult.resultSortButton
         ).forEach(com.lagradost.cloudstream3.utils.PhoneRoundedDesign::applyActions)
-        // Season/episode/dub/sort chips get the app's hairline pill outline.
-        listOf(
-            binding.fragmentResult.resultSeasonButton,
-            binding.fragmentResult.resultEpisodeSelect, binding.fragmentResult.resultDubSelect,
-            binding.fragmentResult.resultSortButton
-        ).forEach { chip ->
-            chip.strokeWidth = resources.displayMetrics.density.toInt().coerceAtLeast(1)
-            chip.strokeColor = android.content.res.ColorStateList.valueOf(
-                com.google.android.material.color.MaterialColors.getColor(chip, R.attr.roundedSurfaceOutline)
-            )
-        }
 
         // Set up trailer player
         val ctx = context ?: return
@@ -849,13 +838,7 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
                     resume.result.episode,
                     resume.result.season
                 )
-                // Movies keep the pre-fork state machine: fresh = Play Movie,
-                // partial = the resume row (Continue + "Xm remaining") in its place.
-                resultResumeParent.isVisible = true
-                if (resume.isMovie) {
-                    resultPlayParent.isVisible = false
-                    resultResumeSeriesButton.setText(R.string.resume_continue_button)
-                }
+                resultResumeParent.isVisible = !resume.isMovie
                 resume.progress?.let { progress ->
                     resultNextSeriesButton.isVisible = false
                     resultResumeSeriesTitle.apply {
@@ -863,6 +846,8 @@ open class ResultFragmentPhone : BaseFragment<FragmentResultSwipeBinding>(
                         text = resumeTitle
                     }
                     if (resume.isMovie) {
+                        // Keep Play Movie available after playback creates a resume marker;
+                        // hiding it leaves phone users without a primary action.
                         resultResumeSeriesProgressText.isVisible = true
                         resultResumeSeriesProgressText.setText(progress.progressLeft)
                     }
