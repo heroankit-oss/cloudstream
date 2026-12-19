@@ -69,7 +69,7 @@ object PhoneRoundedDesign {
                 view.strokeColor = android.content.res.ColorStateList.valueOf(
                     com.google.android.material.color.MaterialColors.getColor(view, R.attr.roundedSurfaceOutline)
                 )
-                view.backgroundTint = android.content.res.ColorStateList.valueOf(
+                view.backgroundTintList = android.content.res.ColorStateList.valueOf(
                     com.google.android.material.color.MaterialColors.getColor(view, R.attr.iconGrayBackground)
                 )
                 view.setTextColor(
