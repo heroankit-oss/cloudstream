@@ -26,6 +26,9 @@ import com.lagradost.cloudstream3.utils.downloader.VideoDownloadManager
 class ActiveDownloadsAdapter : RecyclerView.Adapter<ActiveDownloadsAdapter.Holder>() {
     private data class Progress(val bytes: Long, val total: Long, val time: Long, val speed: Long)
     private val progress = mutableMapOf<Int, Progress>()
+
+    /** notifyItemChanged payload marking a progress-tick rebind (bar/speed text only). */
+    private val PAYLOAD_PROGRESS = Any()
     private var items: List<DownloadQueueWrapper> = emptyList()
     private val main = Handler(Looper.getMainLooper())
     private var attached = false
@@ -39,7 +42,10 @@ class ActiveDownloadsAdapter : RecyclerView.Adapter<ActiveDownloadsAdapter.Holde
                     (bytes - old.bytes) * 1000 / elapsed else 0
                 progress[id] = Progress(bytes, total, now, speed)
                 val index = items.indexOfFirst { it.id == id }
-                if (index >= 0) notifyItemChanged(index)
+                // Payload update: only the progress bar/speed text are re-bound instead
+                // of the whole row (poster reload, listeners), which is what made
+                // progress ticks janky on the downloads screen.
+                if (index >= 0) notifyItemChanged(index, PAYLOAD_PROGRESS)
             }
         }
     }
@@ -141,6 +147,35 @@ class ActiveDownloadsAdapter : RecyclerView.Adapter<ActiveDownloadsAdapter.Holde
     }
 
     override fun getItemCount() = items.size
+
+    override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty()) {
+            val item = items.getOrNull(position) ?: return
+            bindProgress(holder, item)
+        } else {
+            super.onBindViewHolder(holder, position, payloads)
+        }
+    }
+
+    /** Progress bar + status/speed text only; shared by full binds and progress-tick updates. */
+    private fun bindProgress(holder: Holder, item: DownloadQueueWrapper) {
+        val context = holder.row.context
+        val status = VideoDownloadManager.downloadStatus[item.id]
+        val isActive = item.isCurrentlyDownloading()
+        val isPaused = status == VideoDownloadManager.DownloadType.IsPaused
+        val p = progress[item.id]
+        val pct = if (p != null && p.total > 0) (p.bytes.toDouble() * 100 / p.total).toInt().coerceIn(0, 100) else 0
+        holder.bar.isIndeterminate = p == null || p.total <= 0
+        if (!holder.bar.isIndeterminate) holder.bar.progress = pct
+        val state = when {
+            !isActive -> context.getString(R.string.download_waiting)
+            isPaused -> context.getString(R.string.download_paused)
+            else -> context.getString(R.string.download_in_progress)
+        }
+        val speed = if (p != null && !isPaused && isActive) " · ${Formatter.formatShortFileSize(context, p.speed)}/s" else ""
+        holder.detail.text = if (p != null && p.total > 0) "$state · $pct%$speed" else state
+    }
+
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val item = items[position]
         val context = holder.row.context
@@ -153,16 +188,10 @@ class ActiveDownloadsAdapter : RecyclerView.Adapter<ActiveDownloadsAdapter.Holde
         val season = ep?.season ?: saved?.season
         val episodeText = context.getNameFull(episodeName, episode, season)
         holder.title.text = if (item.id == item.parentId || episodeText.isBlank()) showName else "$showName · $episodeText"
+        bindProgress(holder, item)
         val status = VideoDownloadManager.downloadStatus[item.id]
         val isActive = item.isCurrentlyDownloading()
         val isPaused = status == VideoDownloadManager.DownloadType.IsPaused
-        val p = progress[item.id]
-        val pct = if (p != null && p.total > 0) (p.bytes.toDouble() * 100 / p.total).toInt().coerceIn(0, 100) else 0
-        holder.bar.isIndeterminate = p == null || p.total <= 0
-        if (!holder.bar.isIndeterminate) holder.bar.progress = pct
-        val state = when { !isActive -> context.getString(R.string.download_waiting); isPaused -> context.getString(R.string.download_paused); else -> context.getString(R.string.download_in_progress) }
-        val speed = if (p != null && !isPaused && isActive) " · ${Formatter.formatShortFileSize(context, p.speed)}/s" else ""
-        holder.detail.text = if (p != null && p.total > 0) "$state · $pct%$speed" else state
         holder.toggle.isEnabled = isActive
         val phone = Globals.isLayout(Globals.PHONE) && !Globals.isLayout(Globals.TV or Globals.EMULATOR)
         holder.toggle.setImageResource(

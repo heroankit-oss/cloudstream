@@ -50,10 +50,23 @@ object DownloadQueueManager {
     /** Start the queue, marks all queue objects as in progress.
      * Note that this may run twice without the service restarting
      * because MainActivity may be recreated. */
+    @Volatile
+    private var persistenceStarted = false
+
     fun init(context: Context) {
-        ioSafe {
-            _queue.collect { queue ->
-                setKey(QUEUE_KEY, queue)
+        // The queue-persisting collector must be started exactly once per process:
+        // init() runs on every MainActivity.onCreate, and a second collector would
+        // duplicate every disk write (and leak a coroutine per Activity recreation).
+        if (!persistenceStarted) {
+            synchronized(this) {
+                if (!persistenceStarted) {
+                    persistenceStarted = true
+                    ioSafe {
+                        _queue.collect { queue ->
+                            setKey(QUEUE_KEY, queue)
+                        }
+                    }
+                }
             }
         }
 
@@ -167,7 +180,7 @@ object DownloadQueueManager {
                 status
             )
         )
-        downloadStatus[id] = status
+        synchronized(downloadStatus) { downloadStatus[id] = status }
     }
 
     private fun startQueueService(context: Context?) {

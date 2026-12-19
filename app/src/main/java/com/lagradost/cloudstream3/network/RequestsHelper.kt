@@ -19,12 +19,42 @@ import java.security.Security
 
 // Backwards compatible constructor, mark as deprecated later
 fun Requests.initClient(context: Context) {
-    this.baseClient = buildDefaultClient(context)
+    this.initClient(context, false)
 }
+
+private data class ClientConfig(val ignoreSSL: Boolean, val dns: Int, val customDns: String?)
+
+private val builtConfigs = java.util.WeakHashMap<Requests, ClientConfig>()
+
+/** One OkHttp [Cache] per directory, shared by every client rebuilt for that directory.
+ * OkHttp requires that only one Cache instance ever owns a directory: creating a second
+ * one (for the insecure client, or on every Activity recreation) corrupts the journal
+ * and causes intermittent "cache is closed" network failures. */
+private val sharedCaches = mutableMapOf<String, Cache>()
+
+private fun sharedHttpCache(context: Context, name: String): Cache =
+    synchronized(sharedCaches) {
+        sharedCaches.getOrPut(name) {
+            Cache(
+                directory = File(context.cacheDir, name),
+                maxSize = 50L * 1024L * 1024L // 50 MiB
+            )
+        }
+    }
 
 /** Only use ignoreSSL if you know what you are doing*/
 fun Requests.initClient(context: Context, ignoreSSL: Boolean = false) {
-    this.baseClient = buildDefaultClient(context, ignoreSSL)
+    val settingsManager = PreferenceManager.getDefaultSharedPreferences(context)
+    val dns = settingsManager.getInt(context.getString(R.string.dns_key), 0)
+    val customDns = settingsManager.getString("custom_dns_over_https_url", null)
+    synchronized(builtConfigs) {
+        // Rebuilding the client on every Activity recreation (theme/language change)
+        // leaks the old client's threads and dispatcher and rebuilds identical settings.
+        // Only rebuild when the network settings actually changed.
+        if (builtConfigs[this] == ClientConfig(ignoreSSL, dns, customDns)) return
+        this.baseClient = buildDefaultClient(context, ignoreSSL)
+        builtConfigs[this] = ClientConfig(ignoreSSL, dns, customDns)
+    }
 }
 
 
@@ -62,9 +92,11 @@ fun buildDefaultClient(context: Context, ignoreSSL: Boolean = false): OkHttpClie
         .cache(
             // Note that you need to add a ResponseInterceptor to make this 100% active.
             // The server response dictates if and when stuff should be cached.
-            Cache(
-                directory = File(context.cacheDir, "http_cache"),
-                maxSize = 50L * 1024L * 1024L // 50 MiB
+            // Each logical client (normal / insecure) gets its own directory, and the
+            // Cache instance itself is shared across rebuilt clients, see sharedHttpCache.
+            sharedHttpCache(
+                context,
+                if (ignoreSSL) "http_cache_insecure" else "http_cache"
             )
         ).apply {
             when (dns) {

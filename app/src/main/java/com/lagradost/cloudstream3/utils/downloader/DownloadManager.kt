@@ -251,6 +251,8 @@ object VideoDownloadManager {
 //    private const val KEY_RESUME_QUEUE_PACKAGES = "download_q_resume"
 
     val downloadStatus = HashMap<Int, DownloadType>()
+    // Written from download threads under synchronized(downloadStatus); read lock-free
+    // from the UI. See the write sites in DownloadManager and DownloadQueueManager.
     val downloadStatusEvent = Event<Pair<Int, DownloadType>>()
     val downloadDeleteEvent = Event<Int>()
     val downloadEvent = Event<Pair<Int, DownloadActionType>>()
@@ -703,7 +705,7 @@ object VideoDownloadManager {
             }
             if (id != null) {
                 downloadEvent -= downloadEventListener
-                downloadStatus -= id
+                synchronized(downloadStatus) { downloadStatus -= id }
             }
             stopListener = null
         }
@@ -778,9 +780,13 @@ object VideoDownloadManager {
                     stopListener = null
                 }
 
-                // push all events, this *should* not crash, TODO MUTEX?
+                // push all events, this *should* not crash
                 if (id != null) {
-                    downloadStatus[id] = type
+                    // synchronized: downloadStatus is written from multiple download
+                    // threads while the UI reads it on the main thread. Unsynchronized
+                    // HashMap writes can corrupt the table. (Reads stay lock-free; a
+                    // stale read only delays a UI refresh by one event.)
+                    synchronized(downloadStatus) { downloadStatus[id] = type }
                     downloadProgressEvent(Triple(id, bytesDownloaded, bytes))
                     downloadStatusEvent(id to type)
                 }

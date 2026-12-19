@@ -79,8 +79,15 @@ class CloudStreamApp : Application(), SingletonImageLoader.Factory {
         // buildImageLoader(applicationContext)
 
         ExceptionHandler(filesDir.resolve("last_error")) {
-            val intent = context!!.packageManager.getLaunchIntentForPackage(context!!.packageName)
-            startActivity(Intent.makeRestartActivityTask(intent!!.component))
+            // getLaunchIntentForPackage can return null and the context is a weak
+            // reference: never throw from inside the crash handler, or the restart
+            // silently stops here.
+            val component = context?.let {
+                it.packageManager.getLaunchIntentForPackage(it.packageName)?.component
+            }
+            if (component != null) {
+                startActivity(Intent.makeRestartActivityTask(component))
+            }
         }.also {
             exceptionHandler = it
             Thread.setDefaultUncaughtExceptionHandler(it)

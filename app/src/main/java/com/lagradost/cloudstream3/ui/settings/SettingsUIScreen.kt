@@ -53,9 +53,6 @@ import kotlinx.collections.immutable.toPersistentMap
 // Live drag is phone-only; TV and emulator navigation keep their existing behavior.
 private const val LIVE_BOTTOM_DRAG_READY = true
 
-private const val APP_IDENTITY_DEFAULT = "default"
-private const val APP_IDENTITY_NETFLIX = "netflix"
-
 object SettingsUIScreen : SearchableSettings {
     @Composable
     override fun getTitleRes(): String = stringResource(R.string.category_ui)
